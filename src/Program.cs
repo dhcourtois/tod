@@ -50,8 +50,8 @@ namespace TOD
                 Width = 80,
                 Height = 30,
                 CarsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "cars"),
-                ScoresPath = Environment.GetEnvironmentVariable("TOD_SCORES_PATH") 
-                    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TOD")
+                ScoresPath = Environment.GetEnvironmentVariable("TOD_SCORES_PATH")
+                    ?? AppDomain.CurrentDomain.BaseDirectory
             };
             
             for (int i = 0; i < args.Length; i++)
@@ -444,11 +444,11 @@ namespace TOD
         public int Seed { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
-        public string CarsPath { get; set; }
-        public string ScoresPath { get; set; }
+    public string CarsPath { get; set; } = string.Empty;
+    public string ScoresPath { get; set; } = string.Empty;
         public Difficulty Difficulty { get; set; }
         public int TrackLevel { get; set; }
-        public string CarName { get; set; }
+    public string CarName { get; set; } = string.Empty;
     }
     
     enum Difficulty

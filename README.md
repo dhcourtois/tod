@@ -67,5 +67,5 @@ Place `.car` files in the `/cars` directory:
 
 ## Requirements
 
-- .NET 5.0 or later
+- .NET 9.0 or later
 - Terminal: Minimum 40x20, recommended 80x30
