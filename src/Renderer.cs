@@ -9,15 +9,22 @@ namespace TOD
         private readonly int width;
         private readonly int height;
         private readonly int hudHeight = 2;
+        private readonly Random sceneryRandom;
+        private readonly double treeSpawnChance = 0.08;
+        private const char GrassGlyph = '░';
+        private const char TreeGlyph = 'Y';
         private int[] leftMargins; // Track left edge positions for scroll effect
+        private char[][] decorations; // Scenery sprites per row
         private int roadWidth;
-    public int LastOverlayBottomY { get; private set; }
+        public int LastOverlayBottomY { get; private set; }
         
-        public Renderer(int width, int height)
+        public Renderer(int width, int height, int seed)
         {
             this.width = width;
             this.height = height;
             this.leftMargins = new int[height];
+            this.decorations = new char[Math.Max(0, height - hudHeight)][];
+            this.sceneryRandom = new Random(seed ^ 0x5F3759DF);
         }
         
         public void InitializeTrack(int initialOffset, int roadWidth)
@@ -26,9 +33,11 @@ namespace TOD
             // Initialize all rows with same offset
             int trackRows = height - hudHeight;
             this.leftMargins = new int[trackRows];
+            this.decorations = new char[trackRows][];
             for (int i = 0; i < leftMargins.Length; i++)
             {
                 leftMargins[i] = initialOffset;
+                decorations[i] = CreateDecorationRow(initialOffset);
             }
         }
         
@@ -43,12 +52,14 @@ namespace TOD
         
         public void ScrollTrack(int newLeftMargin)
         {
-            // Scroll margins up (like the example)
-            for (int i = 0; i < leftMargins.Length - 1; i++)
+            // Shift rows down so new track sections enter from the top
+            for (int i = leftMargins.Length - 1; i > 0; i--)
             {
-                leftMargins[i] = leftMargins[i + 1];
+                leftMargins[i] = leftMargins[i - 1];
+                decorations[i] = decorations[i - 1];
             }
-            leftMargins[leftMargins.Length - 1] = newLeftMargin;
+            leftMargins[0] = newLeftMargin;
+            decorations[0] = CreateDecorationRow(newLeftMargin);
         }
         
         public void DrawTrack()
@@ -63,15 +74,14 @@ namespace TOD
                 
                 int left = leftMargins[trackY];
                 int right = left + roadWidth;
+                var sceneryRow = decorations[trackY];
                 
                 Console.SetCursorPosition(0, y);
                 
                 // Left padding (grass/ground)
                 if (left > 0)
                 {
-                    Console.ForegroundColor = ConsoleColor.DarkGreen;
-                    Console.Write(new string('░', left));
-                    Console.ResetColor();
+                    WriteScenerySegment(sceneryRow, 0, left);
                 }
                 
                 // Wall | Road | Wall
@@ -91,14 +101,67 @@ namespace TOD
                 Console.ResetColor();
                 
                 // Right padding (grass/ground)
-                int remain = Math.Max(0, width - (right + 1));
+                int rightStart = right + 1;
+                int remain = Math.Max(0, width - rightStart);
                 if (remain > 0)
                 {
-                    Console.ForegroundColor = ConsoleColor.DarkGreen;
-                    Console.Write(new string('░', remain));
-                    Console.ResetColor();
+                    WriteScenerySegment(sceneryRow, rightStart, remain);
                 }
             }
+        }
+
+        private void WriteScenerySegment(char[] row, int start, int length)
+        {
+            if (length <= 0) return;
+            ConsoleColor? activeColor = null;
+            for (int i = start; i < start + length && i < row.Length; i++)
+            {
+                char glyph = row[i];
+                ConsoleColor targetColor = glyph == TreeGlyph ? ConsoleColor.Green : ConsoleColor.DarkGreen;
+                if (activeColor != targetColor)
+                {
+                    Console.ForegroundColor = targetColor;
+                    activeColor = targetColor;
+                }
+                Console.Write(glyph);
+            }
+            if (activeColor.HasValue)
+                Console.ResetColor();
+        }
+
+        private char[] CreateDecorationRow(int leftMargin)
+        {
+            var row = new char[width];
+            Array.Fill(row, ' ');
+            int right = Math.Clamp(leftMargin + roadWidth, 0, width);
+
+            // Fill grass on both sides
+            for (int x = 0; x < leftMargin && x < width; x++)
+            {
+                row[x] = GrassGlyph;
+            }
+
+            int rightStart = Math.Min(width, right + 1);
+            for (int x = rightStart; x < width; x++)
+            {
+                row[x] = GrassGlyph;
+            }
+
+            PlaceTree(row, 0, leftMargin);
+            PlaceTree(row, rightStart, width - rightStart);
+
+            return row;
+        }
+
+        private void PlaceTree(char[] row, int start, int length)
+        {
+            if (length <= 2) return;
+            if (sceneryRandom.NextDouble() > treeSpawnChance) return;
+            int min = start;
+            int max = start + length - 1;
+            if (min >= row.Length || max < 0) return;
+            int treeX = sceneryRandom.Next(Math.Max(0, min), Math.Min(row.Length - 1, max) + 1);
+            row[treeX] = TreeGlyph;
         }
         
         private void DrawHorizon()

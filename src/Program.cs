@@ -33,7 +33,7 @@ namespace TOD
             var random = new Random(config.Seed);
             
             // Initialize components
-            var renderer = new Renderer(config.Width, config.Height);
+            var renderer = new Renderer(config.Width, config.Height, config.Seed);
             var input = new Input();
             var trackGen = new TrackGenerator(random, config.Width);
             var carRepo = new CarRepository(config.CarsPath);
