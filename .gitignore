@@ -1,0 +1,40 @@
+# C#/.NET
+bin/
+obj/
+*.user
+*.suo
+packages/
+*.dll
+*.exe
+*.pdb
+
+# Build outputs
+src/bin/
+src/obj/
+tests/bin/
+tests/obj/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Test results
+TestResults/
+coverage/
+*.trx
